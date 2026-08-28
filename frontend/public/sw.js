@@ -1,10 +1,19 @@
 /**
- * QuorumProof Service Worker — offline-first with background sync.
+ * QuorumProof Service Worker — offline-first caching strategy.
  *
  * Strategy:
- *  - App shell (HTML/JS/CSS/fonts): Cache-first, update in background.
- *  - Stellar RPC / API calls:       Network-first, fall back to cache.
- *  - Background sync:               Queue failed mutations and replay on reconnect.
+ *  - App shell (HTML/JS/CSS/fonts): Cache-first, serve stale-while-revalidate.
+ *  - API calls:                      Network-first, fall back to cached response.
+ *  - Failed mutations (offline):     Currently NOT queued or replayed.
+ *
+ * Note: Offline mutations (POST/PUT requests while offline) are not persisted or
+ * replayed. When the user goes offline, mutations simply fail. A future enhancement
+ * (v1.2+) could implement background sync with IndexedDB-backed mutation queue.
+ *
+ * Actual offline capabilities:
+ *  - GET requests are cached and served when offline
+ *  - Cached responses are returned when network fails
+ *  - Online/offline status is tracked for UI purposes
  */
 
 const CACHE_NAME = 'qp-shell-v1';

@@ -2,6 +2,22 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## Service Worker & Offline Behavior
+
+The application includes a service worker for improved resilience and offline experience. **Important: The service worker does NOT queue offline mutations for replay.**
+
+**Actual offline capabilities:**
+- GET requests are cached and served when the network is unavailable
+- Cached API responses are returned when the network fails
+- Online/offline status is tracked for UI purposes (see `useServiceWorker` hook)
+
+**What does NOT work offline:**
+- Creating or attesting credentials (POST/PUT requests)
+- Any mutations (GDPR requests, revocations, etc.)
+- These requests fail immediately when offline and are NOT queued
+
+For future offline mutation support, see issue #1453.
+
 ## Testing Convention
 
 All component tests are colocated with their components in `src/components/__tests__/`. This is the single source of truth for component test location. For other types of tests (hooks, context, pages), tests are placed in `__tests__/` directories alongside their corresponding source files:
