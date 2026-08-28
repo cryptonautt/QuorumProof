@@ -7,15 +7,15 @@ import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-import type { AttestorEntry } from '../lib/sliceBuilderUtils';
+import type { AttestorEntry } from '../../lib/sliceBuilderUtils';
 import {
   signedWeight,
   evaluateScenario,
   scenarioStats,
   faultTolerance,
   minimalWinningCoalitions,
-} from '../lib/sliceSimulator';
-import { SliceSimulator } from '../components/SliceSimulator';
+} from '../../lib/sliceSimulator';
+import { SliceSimulator } from '../SliceSimulator';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 

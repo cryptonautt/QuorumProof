@@ -2,6 +2,17 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## Testing Convention
+
+All component tests are colocated with their components in `src/components/__tests__/`. This is the single source of truth for component test location. For other types of tests (hooks, context, pages), tests are placed in `__tests__/` directories alongside their corresponding source files:
+
+- **Components**: `src/components/__tests__/ComponentName.test.tsx`
+- **Hooks**: `src/hooks/__tests__/useHookName.test.ts`
+- **Context**: `src/context/__tests__/ContextName.test.tsx`
+- **Pages**: `src/pages/__tests__/PageName.test.tsx`
+
+All test files must have corresponding implementation files, and test discovery is enforced through CI.
+
 ## Environment Setup
 
 This application requires several environment variables to be configured for proper operation. Copy `.env.example` to `.env` and fill in the required values.

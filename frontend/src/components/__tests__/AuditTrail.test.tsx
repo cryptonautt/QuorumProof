@@ -6,9 +6,9 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { AuditTrail } from '../components/AuditTrail';
-import { buildAuditEvents } from '../components/AuditTrail.utils';
-import type { Credential } from '../lib/contracts/quorumProof';
+import { AuditTrail } from '../AuditTrail';
+import { buildAuditEvents } from '../AuditTrail.utils';
+import type { Credential } from '../../lib/contracts/quorumProof';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 

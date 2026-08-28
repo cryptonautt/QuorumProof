@@ -6,7 +6,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { ShareCredentialDialog } from '../components/ShareCredentialDialog';
+import { ShareCredentialDialog } from '../ShareCredentialDialog';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -35,7 +35,7 @@ vi.mock('../stellar', async (importOriginal) => {
   };
 });
 
-import { generateShareLink } from '../stellar';
+import { generateShareLink } from '../../stellar';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

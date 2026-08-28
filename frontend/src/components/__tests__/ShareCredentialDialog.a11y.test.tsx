@@ -6,7 +6,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom'
-import { ShareCredentialDialog } from '../components/ShareCredentialDialog'
+import { ShareCredentialDialog } from '../ShareCredentialDialog'
 import { checkA11y, hasAccessibleName, hasAssociatedLabel } from './utils/accessibility.test.utils'
 
 const VALID_ADDRESS = 'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWNN'

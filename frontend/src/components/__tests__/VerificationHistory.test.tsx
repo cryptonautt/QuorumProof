@@ -6,8 +6,8 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { VerificationHistory } from '../components/VerificationHistory';
-import type { VerificationRecord } from '../components/VerificationHistory';
+import { VerificationHistory } from '../VerificationHistory';
+import type { VerificationRecord } from '../VerificationHistory';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
