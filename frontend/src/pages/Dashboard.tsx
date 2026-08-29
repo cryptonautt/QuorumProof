@@ -1,10 +1,15 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Navbar } from '../components/Navbar';
-import { WalletGate } from '../components/WalletGate';
 import { CredentialCard } from '../components/CredentialCard';
 import { CredentialCardSkeleton } from '../components/CredentialCardSkeleton';
 import { EmptyState } from '../components/EmptyState';
-import { useWallet } from '../hooks';
+import { ExportCredentialsDialog } from '../components/ExportCredentialsDialog';
+import { ImportCredentialsDialog } from '../components/ImportCredentialsDialog';
+import { CredentialSearchFilter, type SearchFilters } from '../components/CredentialSearchFilter';
+import { BulkActionsBar } from '../components/BulkActionsBar';
+import { BulkRevokeDialog } from '../components/BulkRevokeDialog';
+import { BulkShareDialog } from '../components/BulkShareDialog';
+import { useWallet, useRealtimeUpdates } from '../hooks';
 import {
   getCredentialsBySubject,
   getCredential,
@@ -13,14 +18,85 @@ import {
   getSlice,
   isExpired,
 } from '../stellar';
-import { type CredCardData } from '../lib/credentialUtils';
+import { type CredCardData, filterAndSortCards } from '../lib/credentialUtils';
+
+const DEFAULT_FILTERS: SearchFilters = {
+  query: '',
+  status: 'all',
+  sortField: 'issued',
+  sortOrder: 'desc',
+};
 
 export default function Dashboard() {
-  const { address, hasFreighter, isInitializing, connect, disconnect } = useWallet();
+  const { address, disconnect } = useWallet();
   const [cards, setCards] = useState<CredCardData[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
+  const [showExportDialog, setShowExportDialog] = useState(false);
+  const [showImportDialog, setShowImportDialog] = useState(false);
+  const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS);
+
+  // Bulk selection state
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showBulkExport, setShowBulkExport] = useState(false);
+  const [showBulkShare, setShowBulkShare] = useState(false);
+  const [showBulkRevoke, setShowBulkRevoke] = useState(false);
+
+  const visibleCards = useMemo(() => filterAndSortCards(cards, filters), [cards, filters]);
+
+  const selectedCards = useMemo(
+    () => visibleCards.filter((c) => selectedIds.has(c.credential.id.toString())),
+    [visibleCards, selectedIds],
+  );
+
+  const canRevoke = useMemo(
+    () => selectedCards.some((c) => !c.credential.revoked),
+    [selectedCards],
+  );
+
+  function toggleSelectMode() {
+    setSelectMode((v) => !v);
+    setSelectedIds(new Set());
+  }
+
+  function handleToggleCard(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }
+
+  function handleSelectAll() {
+    setSelectedIds(new Set(visibleCards.map((c) => c.credential.id.toString())));
+  }
+
+  function handleDeselectAll() {
+    setSelectedIds(new Set());
+  }
+
+  function handleExitSelectMode() {
+    setSelectMode(false);
+    setSelectedIds(new Set());
+  }
+
+  function handleBulkRevokeConfirm(ids: bigint[]) {
+    setCards((prev) =>
+      prev.map((card) =>
+        ids.some((id) => id === card.credential.id)
+          ? { ...card, credential: { ...card.credential, revoked: true } }
+          : card,
+      ),
+    );
+    setSelectedIds(new Set());
+    setShowBulkRevoke(false);
+  }
 
   const fetchCredentials = useCallback(async (walletAddress: string) => {
     setLoading(true);
@@ -68,7 +144,6 @@ export default function Dashboard() {
 
             return { credential, attested, slice, expired, sliceError, credError: null };
           } catch (err) {
-            // Per-card error — return a placeholder so the grid still renders
             const msg = err instanceof Error ? err.message : 'Failed to load credential';
             return {
               credential: {
@@ -103,6 +178,15 @@ export default function Dashboard() {
     fetchCredentials(address);
   }, [address, retryKey, fetchCredentials]);
 
+  // Real-time updates: WebSocket with polling fallback
+  const { status: realtimeStatus } = useRealtimeUpdates({
+    wsUrl: import.meta.env.VITE_WS_URL,
+    pollIntervalMs: 15_000,
+    onUpdate: () => {
+      if (address) fetchCredentials(address);
+    },
+  });
+
   const sliceIdRaw = localStorage.getItem('qp-slice-id');
   const sliceId = sliceIdRaw ? BigInt(sliceIdRaw) : null;
 
@@ -115,39 +199,63 @@ export default function Dashboard() {
             <h1 className="dashboard-title">Credential Dashboard</h1>
             <p className="dashboard-subtitle">Your verifiable credentials on Stellar Soroban</p>
           </div>
-          {address && (
-            <div className="wallet-sim-card">
-              <div className="wallet-sim__label">Connected Address</div>
-              <div className="mono" style={{ fontSize: '12px', wordBreak: 'break-all' }}>
-                {address}
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+            <span
+              className={`badge badge--${realtimeStatus === 'connected' ? 'green' : 'gray'}`}
+              title={`Real-time status: ${realtimeStatus}`}
+              style={{ alignSelf: 'center' }}
+            >
+              {realtimeStatus === 'connected' ? '🟢 Live' : realtimeStatus === 'polling' ? '🔄 Polling' : '⚪ Offline'}
+            </span>
+            {!selectMode && cards.length > 0 && (
+              <>
+                <button
+                  className="btn btn--ghost btn--sm"
+                  onClick={toggleSelectMode}
+                  title="Enter selection mode to perform bulk actions"
+                >
+                  ☑ Select
+                </button>
+                <button
+                  className="btn btn--primary btn--sm"
+                  onClick={() => setShowExportDialog(true)}
+                >
+                  📥 Export
+                </button>
+              </>
+            )}
+            <button
+              className="btn btn--ghost btn--sm"
+              onClick={() => setShowImportDialog(true)}
+            >
+              📤 Import
+            </button>
+            {address && (
+              <div className="wallet-sim-card">
+                <div className="wallet-sim__label">Connected Address</div>
+                <div className="mono" style={{ fontSize: '12px', wordBreak: 'break-all' }}>
+                  {address}
+                </div>
+                <button
+                  className="btn btn--ghost btn--sm"
+                  style={{ marginTop: '8px' }}
+                  onClick={disconnect}
+                >
+                  Disconnect
+                </button>
               </div>
-              <button
-                className="btn btn--ghost btn--sm"
-                style={{ marginTop: '8px' }}
-                onClick={disconnect}
-              >
-                Disconnect
-              </button>
-            </div>
-          )}
+            )}
+          </div>
         </header>
 
         <div className="dashboard-content">
-          {/* Wallet initializing */}
-          {isInitializing && (
-            <div className="loading-state">
-              <div className="spinner" />
-              <p>Checking wallet…</p>
-            </div>
-          )}
-
-          {/* No wallet connected */}
-          {!isInitializing && !address && (
-            <WalletGate hasFreighter={hasFreighter} connect={connect} />
+          {/* Search and filter bar */}
+          {!error && (
+            <CredentialSearchFilter onSearch={setFilters} loading={loading} />
           )}
 
           {/* Loading credentials */}
-          {address && loading && (
+          {loading && (
             <div className="dashboard-grid">
               {[1, 2, 3].map((i) => (
                 <CredentialCardSkeleton key={`skeleton-${i}`} />
@@ -156,7 +264,7 @@ export default function Dashboard() {
           )}
 
           {/* Top-level fetch error */}
-          {address && !loading && error && (
+          {!loading && error && (
             <div className="error-card">
               <div className="error-card__icon">⚠️</div>
               <div>
@@ -174,18 +282,29 @@ export default function Dashboard() {
           )}
 
           {/* Empty state */}
-          {address && !loading && !error && cards.length === 0 && (
-            <EmptyState address={address} />
+          {!loading && !error && cards.length === 0 && (
+            <EmptyState address={address!} />
+          )}
+
+          {/* No results after filtering */}
+          {!loading && !error && cards.length > 0 && visibleCards.length === 0 && (
+            <div className="error-card" style={{ textAlign: 'center' }}>
+              <div className="error-card__icon">🔍</div>
+              <div className="error-card__title">No credentials match your filters</div>
+            </div>
           )}
 
           {/* Credential grid */}
-          {address && !loading && !error && cards.length > 0 && (
+          {!loading && !error && visibleCards.length > 0 && (
             <div className="dashboard-grid">
-              {cards.map((card: CredCardData) => (
+              {visibleCards.map((card: CredCardData) => (
                 <CredentialCard
                   key={card.credential.id.toString()}
                   data={card}
                   sliceId={sliceId}
+                  selectable={selectMode}
+                  selected={selectedIds.has(card.credential.id.toString())}
+                  onToggle={handleToggleCard}
                 />
               ))}
             </div>
@@ -209,6 +328,73 @@ export default function Dashboard() {
           </a>
         </div>
       </footer>
+
+      {/* Bulk actions bar — visible in select mode */}
+      {selectMode && (
+        <BulkActionsBar
+          selectedCount={selectedIds.size}
+          totalCount={visibleCards.length}
+          canRevoke={canRevoke}
+          onSelectAll={handleSelectAll}
+          onDeselectAll={handleDeselectAll}
+          onExport={() => setShowBulkExport(true)}
+          onShare={() => setShowBulkShare(true)}
+          onRevoke={() => setShowBulkRevoke(true)}
+          onExit={handleExitSelectMode}
+        />
+      )}
+
+      {/* All-credentials export dialog */}
+      {showExportDialog && (
+        <ExportCredentialsDialog
+          credentials={cards.map(c => c.credential)}
+          onClose={() => setShowExportDialog(false)}
+        />
+      )}
+
+      {/* Bulk export — only selected credentials */}
+      {showBulkExport && (
+        <ExportCredentialsDialog
+          credentials={selectedCards.map(c => c.credential)}
+          onClose={() => setShowBulkExport(false)}
+        />
+      )}
+
+      {/* Bulk share */}
+      {showBulkShare && (
+        <BulkShareDialog
+          credentials={selectedCards.map(c => c.credential)}
+          onClose={() => setShowBulkShare(false)}
+        />
+      )}
+
+      {/* Bulk revoke */}
+      {showBulkRevoke && (
+        <BulkRevokeDialog
+          credentials={selectedCards.map(c => c.credential)}
+          onConfirm={handleBulkRevokeConfirm}
+          onClose={() => setShowBulkRevoke(false)}
+        />
+      )}
+
+      {showImportDialog && (
+        <ImportCredentialsDialog
+          onImport={(imported) => {
+            setCards(prev => [
+              ...prev,
+              ...imported.map(credential => ({
+                credential,
+                attested: false,
+                slice: null,
+                expired: false,
+                sliceError: false,
+                credError: null,
+              })),
+            ]);
+          }}
+          onClose={() => setShowImportDialog(false)}
+        />
+      )}
     </>
   );
 }

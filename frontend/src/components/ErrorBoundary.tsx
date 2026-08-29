@@ -1,12 +1,13 @@
 import React from 'react';
+import { captureError } from '../lib/sentry';
 
 interface ErrorBoundaryState {
   hasError: boolean;
   error?: Error;
 }
 
-export class ErrorBoundary extends React.Component<React.PropsWithChildren<{}>, ErrorBoundaryState> {
-  constructor(props: React.PropsWithChildren<{}>) {
+export class ErrorBoundary extends React.Component<React.PropsWithChildren<Record<string, never>>, ErrorBoundaryState> {
+  constructor(props: React.PropsWithChildren<Record<string, never>>) {
     super(props);
     this.state = { hasError: false };
   }
@@ -16,7 +17,7 @@ export class ErrorBoundary extends React.Component<React.PropsWithChildren<{}>, 
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
-    console.error('Uncaught error in ErrorBoundary:', error, info);
+    captureError(error, 'ui', { componentStack: info.componentStack });
   }
 
   handleReload = () => {

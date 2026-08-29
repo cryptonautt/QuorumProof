@@ -1,3 +1,118 @@
+# Build artifacts
 target/
+*.wasm
+*.d
+
+# Node
 node_modules/
 frontend/node_modules/
+dashboard/node_modules/
+api-server/node_modules/
+
+# Lock files (generated)
+frontend/package-lock.json
+frontend/pnpm-lock.yaml
+api-server/package-lock.json
+
+# Coverage
+coverage/
+frontend/coverage/
+dashboard/coverage/
+api-server/coverage/
+*.lcov
+.nyc_output/
+lcov.info
+.c8/
+
+# Test snapshots and fixtures generated at runtime
+**/test_snapshots/
+**/__snapshots__/
+**/*.snap
+**/proptest-regressions/
+
+# Backup files
+*.bak
+*.bak.*
+**/*.rs.bak
+
+# Proptest regression files
+**/proptest-regressions/
+
+# Benchmark history / artifacts
+benches/history/*.json
+benches/history/*.csv
+
+# Profiling artifacts
+*.profdata
+*.profraw
+perf.data
+perf.data.old
+
+# Editor temp / generated
+*.orig
+*.tmp
+.direnv/
+.envrc
+
+# Python bytecode (scripts)
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+
+# Log files
+*.log
+logs/
+
+# Runtime / local data stores
+api-server/.data/
+.data/
+
+# IDE / OS
+.DS_Store
+*.swp
+*.swo
+.vscode/settings.json
+.idea/
+*.iml
+Thumbs.db
+
+# Misc
+.env
+dist/
+dashboard/dist/
+frontend/dist/
+api-server/dist/
+
+# Durable runtime state (GDPR request store, crypto-shredding vault)
+.data/
+api-server/.data/
+
+# Hardhat build/fork cache (bridge integration test fixture)
+api-server/cache/
+api-server/artifacts/
+
+# Rust / Cargo
+Cargo.lock.bak
+
+# Fuzz artifacts
+fuzz/corpus/
+fuzz/artifacts/
+
+# Mutation testing
+mutants.out/
+mutants.out.old/
+
+# Profiling and benchmark history output
+benches/history/*.json
+*.profraw
+*.profdata
+
+# Temporary / generated docs
+plan.md
+plan2.md
+task.md
+CHANGELOG_ISSUES_*.md
+FILES_CHANGED.txt
+TASK_IMPLEMENTATIONS.md
+IMPLEMENTATION_SUMMARY.md
+VERIFICATION_CHECKLIST.md

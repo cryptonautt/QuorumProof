@@ -1,0 +1,51 @@
+{
+  "name": "quorumproof-api-server",
+  "version": "1.0.0",
+  "description": "REST API server for QuorumProof Soroban contracts",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc --noEmit false 2>&1 || true",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "test": "vitest --run",
+    "loadtest:ws": "tsx loadtest/wsLoadTest.ts",
+    "migrate": "tsx src/migrations/cli.ts up",
+    "migrate:rollback": "tsx src/migrations/cli.ts down"
+  },
+  "dependencies": {
+    "@ethereumjs/block": "^10.1.2",
+    "@ethereumjs/common": "^10.1.2",
+    "@ethereumjs/mpt": "^10.1.2",
+    "@ethereumjs/rlp": "^10.1.2",
+    "@ethereumjs/util": "^10.1.2",
+    "@noble/curves": "^2.2.0",
+    "@noble/hashes": "^2.2.0",
+    "@stellar/stellar-sdk": "^14.6.1",
+    "ajv": "^8.20.0",
+    "compression": "^1.8.1",
+    "ethers": "^6.17.0",
+    "express": "^4.21.2",
+    "ioredis": "^5.11.1",
+    "pdfkit": "^0.19.1",
+    "pg": "^8.13.1",
+    "qrcode": "^1.5.4",
+    "ws": "^8.21.0"
+  },
+  "devDependencies": {
+    "@types/compression": "^1.8.1",
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.12.0",
+    "@types/pdfkit": "^0.17.6",
+    "@types/pg": "^8.11.10",
+    "@types/qrcode": "^1.5.6",
+    "@types/supertest": "^7.2.0",
+    "@types/ws": "^8.18.1",
+    "hardhat": "^3.10.0",
+    "solc": "^0.8.36",
+    "supertest": "^7.2.2",
+    "tsx": "^4.19.4",
+    "typescript": "~5.9.3",
+    "vitest": "^1.6.0"
+  }
+}

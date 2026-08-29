@@ -1,9 +1,15 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { WalletProvider, useWallet } from '../WalletContext';
-import * as FreighterApi from '@stellar/freighter-api';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { WalletProvider } from '../WalletContext';
+import { useWallet } from '../WalletContextValue';
+import { isConnected } from '@stellar/freighter-api';
 
-jest.mock('@stellar/freighter-api');
+vi.mock('@stellar/freighter-api', () => ({
+  isConnected: vi.fn().mockResolvedValue({ isConnected: true }),
+  isAllowed: vi.fn().mockResolvedValue({ isAllowed: true }),
+  getAddress: vi.fn().mockResolvedValue({ address: 'GTEST123' }),
+  setAllowed: vi.fn().mockResolvedValue(undefined),
+}));
 
 const TestComponent = () => {
   const { address, isConnected, error, disconnect } = useWallet();
@@ -19,15 +25,24 @@ const TestComponent = () => {
 
 describe('WalletContext', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
+    vi.mocked(isConnected).mockResolvedValue({ isConnected: true });
     localStorage.clear();
   });
 
-  it('should disconnect and clear error state', async () => {
-    (FreighterApi.isConnected as jest.Mock).mockResolvedValue(true);
-    (FreighterApi.isAllowed as jest.Mock).mockResolvedValue(true);
-    (FreighterApi.getPublicKey as jest.Mock).mockResolvedValue('GTEST123');
+  it('should detect wallet and show address', async () => {
+    render(
+      <WalletProvider>
+        <TestComponent />
+      </WalletProvider>
+    );
 
+    await waitFor(() => {
+      expect(screen.getByTestId('address')).toHaveTextContent('GTEST123');
+    }, { timeout: 3000 });
+  });
+
+  it('should disconnect and clear error state', async () => {
     render(
       <WalletProvider>
         <TestComponent />
@@ -39,7 +54,7 @@ describe('WalletContext', () => {
     });
 
     const disconnectBtn = screen.getByText('Disconnect');
-    await userEvent.click(disconnectBtn);
+    fireEvent.click(disconnectBtn);
 
     await waitFor(() => {
       expect(screen.getByTestId('is-connected')).toHaveTextContent('Disconnected');
@@ -48,7 +63,7 @@ describe('WalletContext', () => {
   });
 
   it('should surface connection errors', async () => {
-    (FreighterApi.isConnected as jest.Mock).mockRejectedValue(new Error('Connection failed'));
+    vi.mocked(isConnected).mockRejectedValue(new Error('Connection failed'));
 
     render(
       <WalletProvider>
